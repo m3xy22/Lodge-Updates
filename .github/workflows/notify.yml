@@ -1,0 +1,30 @@
+name: Lodge update notifier
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Post the latest version even if not new (test)"
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Modrinth and post
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          FORCE: ${{ github.event.inputs.force }}
+        run: python notify.py
+      - name: Save last version
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add last_version.txt
+          git diff --cached --quiet || (git commit -m "update last version" && git push)
